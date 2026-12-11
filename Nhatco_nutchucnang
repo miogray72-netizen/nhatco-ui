@@ -1,0 +1,1056 @@
+-- ============================================================
+-- CONFIG: Giao diện & Toàn bộ Nút Chức Năng (Obsidian Glass)
+-- ============================================================
+local TweenService     = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+-- Verified Lucide Icons
+local Icons = {
+    ChevronDown = "rbxassetid://10709790948",
+    Check       = "rbxassetid://10709790644",
+    Play        = "rbxassetid://10734923549",
+    Search      = "rbxassetid://10734943674"
+}
+
+local ComponentConfig = {
+    Colors = {
+        WindowBg        = Color3.fromRGB(13, 14, 19),
+        TopbarBg        = Color3.fromRGB(18, 20, 27),
+        CardBg          = Color3.fromRGB(22, 24, 32),
+        CardHover       = Color3.fromRGB(28, 31, 41),
+        CardActive      = Color3.fromRGB(33, 37, 50),
+        InputBg         = Color3.fromRGB(15, 16, 22),
+        DropdownBg      = Color3.fromRGB(17, 19, 26),
+
+        StrokeTop       = Color3.fromRGB(82, 92, 120),
+        StrokeBottom    = Color3.fromRGB(30, 33, 44),
+        StrokeAccent    = Color3.fromRGB(56, 189, 248),
+
+        Accent          = Color3.fromRGB(56, 189, 248),
+        AccentSecondary = Color3.fromRGB(129, 140, 248),
+        Success         = Color3.fromRGB(52, 211, 153),
+        SwitchOff       = Color3.fromRGB(46, 50, 66),
+        Knob            = Color3.fromRGB(255, 255, 255),
+
+        TextPrimary     = Color3.fromRGB(244, 246, 252),
+        TextSecondary   = Color3.fromRGB(148, 157, 178),
+        TextMuted       = Color3.fromRGB(106, 114, 134)
+    },
+    Layout = {
+        CornerRadius = 10,
+        RowHeight    = 46,
+        SliderHeight = 60,
+        ButtonHeight = 44,
+        LabelHeight  = 38,
+        PaddingX     = 14,
+        TweenSpeed   = 0.22
+    },
+    Fonts = {
+        Bold   = Enum.Font.GothamBold,
+        Medium = Enum.Font.GothamMedium,
+        Normal = Enum.Font.Gotham
+    }
+}
+
+-- ============================================================
+-- HELPERS
+-- ============================================================
+local function Round(obj, px)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, px or ComponentConfig.Layout.CornerRadius)
+    c.Parent = obj
+    return c
+end
+
+local function GlassStroke(obj, thick, trans)
+    local s = Instance.new("UIStroke")
+    s.Color = Color3.fromRGB(255, 255, 255)
+    s.Thickness = thick or 1
+    s.Transparency = trans or 0.72
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    s.Parent = obj
+
+    local g = Instance.new("UIGradient")
+    g.Rotation = 90
+    g.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, ComponentConfig.Colors.StrokeTop),
+        ColorSequenceKeypoint.new(1, ComponentConfig.Colors.StrokeBottom)
+    })
+    g.Parent = s
+    return s, g
+end
+
+local function AccentGradient(obj, rot)
+    local g = Instance.new("UIGradient")
+    g.Rotation = rot or 0
+    g.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, ComponentConfig.Colors.Accent),
+        ColorSequenceKeypoint.new(1, ComponentConfig.Colors.AccentSecondary)
+    })
+    g.Parent = obj
+    return g
+end
+
+local function Tween(obj, props, duration, style)
+    local t = TweenService:Create(
+        obj,
+        TweenInfo.new(duration or ComponentConfig.Layout.TweenSpeed, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+        props
+    )
+    t:Play()
+    return t
+end
+
+local function SafeCall(fn, ...)
+    if type(fn) == "function" then
+        task.spawn(fn, ...)
+    end
+end
+
+-- ============================================================
+-- COMPONENTS
+-- ============================================================
+local Components = {}
+
+function Components.CreateSection(parent, text, layoutOrder)
+    local Wrap = Instance.new("Frame")
+    Wrap.Size = UDim2.new(1, 0, 0, 28)
+    Wrap.BackgroundTransparency = 1
+    Wrap.LayoutOrder = layoutOrder or 0
+    Wrap.ZIndex = 6
+    Wrap.Parent = parent
+
+    local Bar = Instance.new("Frame")
+    Bar.Size = UDim2.fromOffset(3, 14)
+    Bar.Position = UDim2.new(0, 2, 0.5, -7)
+    Bar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Bar.BorderSizePixel = 0
+    Bar.ZIndex = 7
+    Bar.Parent = Wrap
+    Round(Bar, 2)
+    AccentGradient(Bar, 90)
+
+    local Sec = Instance.new("TextLabel")
+    Sec.Size = UDim2.new(1, -16, 1, 0)
+    Sec.Position = UDim2.fromOffset(12, 0)
+    Sec.BackgroundTransparency = 1
+    Sec.Font = ComponentConfig.Fonts.Bold
+    Sec.TextSize = 13
+    Sec.TextColor3 = ComponentConfig.Colors.TextPrimary
+    Sec.TextXAlignment = Enum.TextXAlignment.Left
+    Sec.Text = string.upper(tostring(text or "SECTION"))
+    Sec.ZIndex = 7
+    Sec.Parent = Wrap
+
+    local Line = Instance.new("Frame")
+    Line.Size = UDim2.new(1, 0, 0, 1)
+    Line.Position = UDim2.new(0, 0, 1, -1)
+    Line.BackgroundColor3 = ComponentConfig.Colors.StrokeTop
+    Line.BackgroundTransparency = 0.85
+    Line.BorderSizePixel = 0
+    Line.ZIndex = 6
+    Line.Parent = Wrap
+
+    return Wrap
+end
+
+function Components.CreateText(parent, text, layoutOrder)
+    local Card = Instance.new("Frame")
+    Card.Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.LabelHeight)
+    Card.BackgroundColor3 = ComponentConfig.Colors.CardBg
+    Card.BorderSizePixel = 0
+    Card.LayoutOrder = layoutOrder or 0
+    Card.ZIndex = 6
+    Card.Parent = parent
+    Round(Card)
+    GlassStroke(Card, 1, 0.75)
+
+    local Dot = Instance.new("Frame")
+    Dot.Size = UDim2.fromOffset(7, 7)
+    Dot.Position = UDim2.new(0, 14, 0.5, -3)
+    Dot.BackgroundColor3 = ComponentConfig.Colors.Success
+    Dot.BorderSizePixel = 0
+    Dot.ZIndex = 7
+    Dot.Parent = Card
+    Round(Dot, 4)
+
+    local Lbl = Instance.new("TextLabel")
+    Lbl.Size = UDim2.new(1, -38, 1, 0)
+    Lbl.Position = UDim2.fromOffset(28, 0)
+    Lbl.BackgroundTransparency = 1
+    Lbl.Font = ComponentConfig.Fonts.Medium
+    Lbl.TextSize = 12
+    Lbl.TextColor3 = ComponentConfig.Colors.TextSecondary
+    Lbl.TextXAlignment = Enum.TextXAlignment.Left
+    Lbl.TextTruncate = Enum.TextTruncate.AtEnd
+    Lbl.Text = tostring(text or "")
+    Lbl.ZIndex = 7
+    Lbl.Parent = Card
+
+    return {
+        Instance = Card,
+        SetText = function(_, newText) Lbl.Text = tostring(newText or "") end
+    }
+end
+
+function Components.CreateButton(parent, text, descOrBadge, callback, layoutOrder, trackConn)
+    local bind = trackConn or function(c) return c end
+    local hasDesc = descOrBadge and descOrBadge ~= ""
+
+    local Btn = Instance.new("TextButton")
+    Btn.Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.ButtonHeight)
+    Btn.BackgroundColor3 = ComponentConfig.Colors.CardBg
+    Btn.BorderSizePixel = 0
+    Btn.Text = ""
+    Btn.AutoButtonColor = false
+    Btn.LayoutOrder = layoutOrder or 0
+    Btn.ZIndex = 6
+    Btn.Parent = parent
+    Round(Btn)
+    local stroke = GlassStroke(Btn, 1, 0.7)
+
+    local TitleLbl = Instance.new("TextLabel")
+    TitleLbl.Size = UDim2.new(1, -104, 0, hasDesc and 18 or 24)
+    TitleLbl.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, hasDesc and 6 or 10)
+    TitleLbl.BackgroundTransparency = 1
+    TitleLbl.Font = ComponentConfig.Fonts.Medium
+    TitleLbl.TextSize = 13
+    TitleLbl.TextColor3 = ComponentConfig.Colors.TextPrimary
+    TitleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    TitleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    TitleLbl.Text = tostring(text or "Button")
+    TitleLbl.ZIndex = 7
+    TitleLbl.Parent = Btn
+
+    if hasDesc then
+        local DescLbl = Instance.new("TextLabel")
+        DescLbl.Size = UDim2.new(1, -104, 0, 14)
+        DescLbl.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, 24)
+        DescLbl.BackgroundTransparency = 1
+        DescLbl.Font = ComponentConfig.Fonts.Normal
+        DescLbl.TextSize = 11
+        DescLbl.TextColor3 = ComponentConfig.Colors.TextMuted
+        DescLbl.TextXAlignment = Enum.TextXAlignment.Left
+        DescLbl.TextTruncate = Enum.TextTruncate.AtEnd
+        DescLbl.Text = tostring(descOrBadge)
+        DescLbl.ZIndex = 7
+        DescLbl.Parent = Btn
+    end
+
+    local Pill = Instance.new("Frame")
+    Pill.Size = UDim2.fromOffset(74, 26)
+    Pill.Position = UDim2.new(1, -86, 0.5, -13)
+    Pill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Pill.BorderSizePixel = 0
+    Pill.ZIndex = 7
+    Pill.Parent = Btn
+    Round(Pill, 7)
+    AccentGradient(Pill, 15)
+
+    local PillIcon = Instance.new("ImageLabel")
+    PillIcon.Size = UDim2.fromOffset(12, 12)
+    PillIcon.Position = UDim2.new(0, 10, 0.5, -6)
+    PillIcon.BackgroundTransparency = 1
+    PillIcon.Image = Icons.Play
+    PillIcon.ImageColor3 = Color3.fromRGB(12, 15, 22)
+    PillIcon.ZIndex = 8
+    PillIcon.Parent = Pill
+
+    local PillTxt = Instance.new("TextLabel")
+    PillTxt.Size = UDim2.new(1, -24, 1, 0)
+    PillTxt.Position = UDim2.fromOffset(22, 0)
+    PillTxt.BackgroundTransparency = 1
+    PillTxt.Font = ComponentConfig.Fonts.Bold
+    PillTxt.TextSize = 11
+    PillTxt.TextColor3 = Color3.fromRGB(12, 15, 22)
+    PillTxt.Text = "Chạy"
+    PillTxt.ZIndex = 8
+    PillTxt.Parent = Pill
+
+    bind(Btn.MouseEnter:Connect(function()
+        Tween(Btn, { BackgroundColor3 = ComponentConfig.Colors.CardHover }, 0.18)
+        Tween(stroke, { Transparency = 0.45 }, 0.18)
+    end))
+    bind(Btn.MouseLeave:Connect(function()
+        Tween(Btn, { BackgroundColor3 = ComponentConfig.Colors.CardBg }, 0.18)
+        Tween(stroke, { Transparency = 0.7 }, 0.18)
+    end))
+    bind(Btn.MouseButton1Click:Connect(function()
+        Tween(Pill, { Size = UDim2.fromOffset(70, 24), Position = UDim2.new(1, -84, 0.5, -12) }, 0.08)
+        task.delay(0.11, function()
+            if Pill.Parent then
+                Tween(Pill, { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -86, 0.5, -13) }, 0.18)
+            end
+        end)
+        SafeCall(callback)
+    end))
+
+    return {
+        Instance = Btn,
+        SetBadge = function(_, b) PillTxt.Text = tostring(b or "Chạy") end
+    }
+end
+
+function Components.CreateToggle(parent, text, desc, defaultState, callback, layoutOrder, trackConn)
+    local bind = trackConn or function(c) return c end
+    local state = defaultState == true
+    local hasDesc = desc and desc ~= ""
+
+    local Card = Instance.new("TextButton")
+    Card.Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.RowHeight)
+    Card.BackgroundColor3 = ComponentConfig.Colors.CardBg
+    Card.BorderSizePixel = 0
+    Card.Text = ""
+    Card.AutoButtonColor = false
+    Card.LayoutOrder = layoutOrder or 0
+    Card.ZIndex = 6
+    Card.Parent = parent
+    Round(Card)
+    local stroke = GlassStroke(Card, 1, 0.72)
+
+    local TitleLbl = Instance.new("TextLabel")
+    TitleLbl.Size = UDim2.new(1, -78, 0, hasDesc and 18 or 24)
+    TitleLbl.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, hasDesc and 6 or 11)
+    TitleLbl.BackgroundTransparency = 1
+    TitleLbl.Font = ComponentConfig.Fonts.Medium
+    TitleLbl.TextSize = 13
+    TitleLbl.TextColor3 = ComponentConfig.Colors.TextPrimary
+    TitleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    TitleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    TitleLbl.Text = tostring(text or "Toggle")
+    TitleLbl.ZIndex = 7
+    TitleLbl.Parent = Card
+
+    if hasDesc then
+        local DescLbl = Instance.new("TextLabel")
+        DescLbl.Size = UDim2.new(1, -78, 0, 14)
+        DescLbl.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, 25)
+        DescLbl.BackgroundTransparency = 1
+        DescLbl.Font = ComponentConfig.Fonts.Normal
+        DescLbl.TextSize = 11
+        DescLbl.TextColor3 = ComponentConfig.Colors.TextMuted
+        DescLbl.TextXAlignment = Enum.TextXAlignment.Left
+        DescLbl.TextTruncate = Enum.TextTruncate.AtEnd
+        DescLbl.Text = tostring(desc)
+        DescLbl.ZIndex = 7
+        DescLbl.Parent = Card
+    end
+
+    local Switch = Instance.new("Frame")
+    Switch.Size = UDim2.fromOffset(44, 22)
+    Switch.Position = UDim2.new(1, -58, 0.5, -11)
+    Switch.BackgroundColor3 = state and Color3.fromRGB(255, 255, 255) or ComponentConfig.Colors.SwitchOff
+    Switch.BorderSizePixel = 0
+    Switch.ZIndex = 7
+    Switch.Parent = Card
+    Round(Switch, 11)
+
+    local SwitchGrad = AccentGradient(Switch, 0)
+    SwitchGrad.Enabled = state
+
+    local Knob = Instance.new("Frame")
+    Knob.Size = UDim2.fromOffset(16, 16)
+    Knob.Position = state and UDim2.fromOffset(25, 3) or UDim2.fromOffset(3, 3)
+    Knob.BackgroundColor3 = ComponentConfig.Colors.Knob
+    Knob.BorderSizePixel = 0
+    Knob.ZIndex = 8
+    Knob.Parent = Switch
+    Round(Knob, 8)
+
+    local function SetState(val, fireCallback)
+        state = val == true
+        SwitchGrad.Enabled = state
+        Tween(Switch, { BackgroundColor3 = state and Color3.fromRGB(255, 255, 255) or ComponentConfig.Colors.SwitchOff }, 0.2)
+        Tween(Knob, { Position = state and UDim2.fromOffset(25, 3) or UDim2.fromOffset(3, 3) }, 0.22, Enum.EasingStyle.Back)
+        if fireCallback then SafeCall(callback, state) end
+    end
+
+    bind(Card.MouseEnter:Connect(function()
+        Tween(Card, { BackgroundColor3 = ComponentConfig.Colors.CardHover }, 0.16)
+        Tween(stroke, { Transparency = 0.48 }, 0.16)
+    end))
+    bind(Card.MouseLeave:Connect(function()
+        Tween(Card, { BackgroundColor3 = ComponentConfig.Colors.CardBg }, 0.16)
+        Tween(stroke, { Transparency = 0.72 }, 0.16)
+    end))
+    bind(Card.MouseButton1Click:Connect(function()
+        SetState(not state, true)
+    end))
+
+    return {
+        Instance = Card,
+        SetState = function(_, v, fire) SetState(v, fire ~= false) end,
+        GetState = function() return state end
+    }
+end
+
+function Components.CreateInput(parent, text, placeholder, defaultVal, clearOnFocus, callback, layoutOrder, trackConn)
+    local bind = trackConn or function(c) return c end
+
+    local Card = Instance.new("Frame")
+    Card.Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.RowHeight)
+    Card.BackgroundColor3 = ComponentConfig.Colors.CardBg
+    Card.BorderSizePixel = 0
+    Card.LayoutOrder = layoutOrder or 0
+    Card.ZIndex = 6
+    Card.Parent = parent
+    Round(Card)
+    GlassStroke(Card, 1, 0.72)
+
+    local Lbl = Instance.new("TextLabel")
+    Lbl.Size = UDim2.new(0.42, 0, 1, 0)
+    Lbl.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, 0)
+    Lbl.BackgroundTransparency = 1
+    Lbl.Font = ComponentConfig.Fonts.Medium
+    Lbl.TextSize = 13
+    Lbl.TextColor3 = ComponentConfig.Colors.TextPrimary
+    Lbl.TextXAlignment = Enum.TextXAlignment.Left
+    Lbl.TextTruncate = Enum.TextTruncate.AtEnd
+    Lbl.Text = tostring(text or "Input")
+    Lbl.ZIndex = 7
+    Lbl.Parent = Card
+
+    local BoxWrap = Instance.new("Frame")
+    BoxWrap.Size = UDim2.new(0.50, 0, 0, 28)
+    BoxWrap.Position = UDim2.new(0.47, 0, 0.5, -14)
+    BoxWrap.BackgroundColor3 = ComponentConfig.Colors.InputBg
+    BoxWrap.BorderSizePixel = 0
+    BoxWrap.ZIndex = 7
+    BoxWrap.Parent = Card
+    Round(BoxWrap, 8)
+    local boxStroke = Instance.new("UIStroke")
+    boxStroke.Color = ComponentConfig.Colors.StrokeTop
+    boxStroke.Thickness = 1
+    boxStroke.Transparency = 0.74
+    boxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    boxStroke.Parent = BoxWrap
+
+    local Box = Instance.new("TextBox")
+    Box.Size = UDim2.new(1, -16, 1, 0)
+    Box.Position = UDim2.fromOffset(8, 0)
+    Box.BackgroundTransparency = 1
+    Box.Font = ComponentConfig.Fonts.Normal
+    Box.TextSize = 12
+    Box.TextColor3 = ComponentConfig.Colors.TextPrimary
+    Box.PlaceholderColor3 = ComponentConfig.Colors.TextMuted
+    Box.PlaceholderText = tostring(placeholder or "Nhập nội dung...")
+    Box.Text = tostring(defaultVal or "")
+    Box.ClearTextOnFocus = clearOnFocus == true
+    Box.TextXAlignment = Enum.TextXAlignment.Left
+    Box.ZIndex = 8
+    Box.Parent = BoxWrap
+
+    bind(Box.Focused:Connect(function()
+        Tween(boxStroke, { Color = ComponentConfig.Colors.StrokeAccent, Transparency = 0.2 }, 0.16)
+    end))
+    bind(Box.FocusLost:Connect(function(enterPressed)
+        Tween(boxStroke, { Color = ComponentConfig.Colors.StrokeTop, Transparency = 0.74 }, 0.16)
+        SafeCall(callback, Box.Text, enterPressed)
+    end))
+
+    return {
+        Instance = Card,
+        GetText = function() return Box.Text end,
+        SetText = function(_, t) Box.Text = tostring(t or "") end
+    }
+end
+
+function Components.CreateKeybind(parent, text, defaultKey, callback, onChanged, layoutOrder, trackConn)
+    local bind = trackConn or function(c) return c end
+    local currentKey = defaultKey or Enum.KeyCode.F
+    local listening = false
+
+    local Card = Instance.new("Frame")
+    Card.Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.RowHeight)
+    Card.BackgroundColor3 = ComponentConfig.Colors.CardBg
+    Card.BorderSizePixel = 0
+    Card.LayoutOrder = layoutOrder or 0
+    Card.ZIndex = 6
+    Card.Parent = parent
+    Round(Card)
+    GlassStroke(Card, 1, 0.72)
+
+    local Lbl = Instance.new("TextLabel")
+    Lbl.Size = UDim2.new(1, -110, 1, 0)
+    Lbl.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, 0)
+    Lbl.BackgroundTransparency = 1
+    Lbl.Font = ComponentConfig.Fonts.Medium
+    Lbl.TextSize = 13
+    Lbl.TextColor3 = ComponentConfig.Colors.TextPrimary
+    Lbl.TextXAlignment = Enum.TextXAlignment.Left
+    Lbl.TextTruncate = Enum.TextTruncate.AtEnd
+    Lbl.Text = tostring(text or "Phím tắt")
+    Lbl.ZIndex = 7
+    Lbl.Parent = Card
+
+    local KeyBtn = Instance.new("TextButton")
+    KeyBtn.Size = UDim2.fromOffset(82, 26)
+    KeyBtn.Position = UDim2.new(1, -96, 0.5, -13)
+    KeyBtn.BackgroundColor3 = ComponentConfig.Colors.InputBg
+    KeyBtn.BorderSizePixel = 0
+    KeyBtn.Font = ComponentConfig.Fonts.Bold
+    KeyBtn.TextSize = 11
+    KeyBtn.TextColor3 = ComponentConfig.Colors.Accent
+    KeyBtn.Text = currentKey.Name
+    KeyBtn.AutoButtonColor = false
+    KeyBtn.ZIndex = 7
+    KeyBtn.Parent = Card
+    Round(KeyBtn, 7)
+    local kStroke = Instance.new("UIStroke")
+    kStroke.Color = ComponentConfig.Colors.StrokeTop
+    kStroke.Thickness = 1
+    kStroke.Transparency = 0.72
+    kStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    kStroke.Parent = KeyBtn
+
+    bind(KeyBtn.MouseButton1Click:Connect(function()
+        listening = true
+        KeyBtn.Text = "..."
+        Tween(kStroke, { Color = ComponentConfig.Colors.StrokeAccent, Transparency = 0.2 }, 0.15)
+    end))
+
+    bind(UserInputService.InputBegan:Connect(function(inp, gp)
+        if listening then
+            if inp.UserInputType == Enum.UserInputType.Keyboard and inp.KeyCode ~= Enum.KeyCode.Unknown then
+                listening = false
+                currentKey = inp.KeyCode
+                KeyBtn.Text = currentKey.Name
+                Tween(kStroke, { Color = ComponentConfig.Colors.StrokeTop, Transparency = 0.72 }, 0.15)
+                SafeCall(onChanged, currentKey)
+            end
+        elseif not gp and inp.UserInputType == Enum.UserInputType.Keyboard and inp.KeyCode == currentKey then
+            SafeCall(callback, currentKey)
+        end
+    end))
+
+    return {
+        Instance = Card,
+        GetKey = function() return currentKey end,
+        SetKey = function(_, k)
+            if typeof(k) == "EnumItem" then
+                currentKey = k
+                KeyBtn.Text = k.Name
+            end
+        end
+    }
+end
+
+function Components.CreateDropdown(parent, text, options, defaultVal, multi, callback, layoutOrder, trackConn)
+    local bind = trackConn or function(c) return c end
+    options = options or {}
+    local isMulti = multi == true
+    local open = false
+    local filterText = ""
+    local selectedSingle = defaultVal or options[1] or "Chưa chọn"
+    local selectedMulti = {}
+    if isMulti and type(defaultVal) == "table" then
+        for _, v in ipairs(defaultVal) do selectedMulti[v] = true end
+    end
+
+    local Holder = Instance.new("Frame")
+    Holder.Name = "LuxuryDropdown"
+    Holder.Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.RowHeight)
+    Holder.BackgroundTransparency = 1
+    Holder.ClipsDescendants = true
+    Holder.LayoutOrder = layoutOrder or 0
+    Holder.ZIndex = 6
+    Holder.Parent = parent
+
+    local Header = Instance.new("TextButton")
+    Header.Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.RowHeight)
+    Header.BackgroundColor3 = ComponentConfig.Colors.CardBg
+    Header.BorderSizePixel = 0
+    Header.Text = ""
+    Header.AutoButtonColor = false
+    Header.ZIndex = 7
+    Header.Parent = Holder
+    Round(Header)
+    local hStroke = GlassStroke(Header, 1, 0.72)
+
+    local Lbl = Instance.new("TextLabel")
+    Lbl.Size = UDim2.new(0.42, 0, 1, 0)
+    Lbl.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, 0)
+    Lbl.BackgroundTransparency = 1
+    Lbl.Font = ComponentConfig.Fonts.Medium
+    Lbl.TextSize = 13
+    Lbl.TextColor3 = ComponentConfig.Colors.TextPrimary
+    Lbl.TextXAlignment = Enum.TextXAlignment.Left
+    Lbl.TextTruncate = Enum.TextTruncate.AtEnd
+    Lbl.Text = tostring(text or "Chọn")
+    Lbl.ZIndex = 8
+    Lbl.Parent = Header
+
+    local SelPill = Instance.new("Frame")
+    SelPill.Size = UDim2.new(0.50, 0, 0, 28)
+    SelPill.Position = UDim2.new(0.47, 0, 0.5, -14)
+    SelPill.BackgroundColor3 = ComponentConfig.Colors.InputBg
+    SelPill.BorderSizePixel = 0
+    SelPill.ZIndex = 8
+    SelPill.Parent = Header
+    Round(SelPill, 8)
+    local pillStroke = Instance.new("UIStroke")
+    pillStroke.Color = ComponentConfig.Colors.StrokeTop
+    pillStroke.Thickness = 1
+    pillStroke.Transparency = 0.74
+    pillStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    pillStroke.Parent = SelPill
+
+    local SelLbl = Instance.new("TextLabel")
+    SelLbl.Size = UDim2.new(1, -30, 1, 0)
+    SelLbl.Position = UDim2.fromOffset(10, 0)
+    SelLbl.BackgroundTransparency = 1
+    SelLbl.Font = ComponentConfig.Fonts.Medium
+    SelLbl.TextSize = 12
+    SelLbl.TextColor3 = ComponentConfig.Colors.TextPrimary
+    SelLbl.TextXAlignment = Enum.TextXAlignment.Left
+    SelLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    SelLbl.ZIndex = 9
+    SelLbl.Parent = SelPill
+
+    local Arrow = Instance.new("ImageLabel")
+    Arrow.Size = UDim2.fromOffset(14, 14)
+    Arrow.Position = UDim2.new(1, -22, 0.5, -7)
+    Arrow.BackgroundTransparency = 1
+    Arrow.Image = Icons.ChevronDown
+    Arrow.ImageColor3 = ComponentConfig.Colors.Accent
+    Arrow.ZIndex = 9
+    Arrow.Parent = SelPill
+
+    local Drawer = Instance.new("Frame")
+    Drawer.Position = UDim2.fromOffset(0, ComponentConfig.Layout.RowHeight + 6)
+    Drawer.Size = UDim2.new(1, 0, 0, 160)
+    Drawer.BackgroundColor3 = ComponentConfig.Colors.DropdownBg
+    Drawer.BorderSizePixel = 0
+    Drawer.ZIndex = 7
+    Drawer.Parent = Holder
+    Round(Drawer, 10)
+    local dStroke = GlassStroke(Drawer, 1, 0.65)
+
+    local SearchBoxWrap = Instance.new("Frame")
+    SearchBoxWrap.Size = UDim2.new(1, -12, 0, 30)
+    SearchBoxWrap.Position = UDim2.fromOffset(6, 6)
+    SearchBoxWrap.BackgroundColor3 = ComponentConfig.Colors.InputBg
+    SearchBoxWrap.BorderSizePixel = 0
+    SearchBoxWrap.ZIndex = 8
+    SearchBoxWrap.Parent = Drawer
+    Round(SearchBoxWrap, 7)
+    GlassStroke(SearchBoxWrap, 1, 0.78)
+
+    local SearchIcon = Instance.new("ImageLabel")
+    SearchIcon.Size = UDim2.fromOffset(13, 13)
+    SearchIcon.Position = UDim2.new(0, 10, 0.5, -6)
+    SearchIcon.BackgroundTransparency = 1
+    SearchIcon.Image = Icons.Search
+    SearchIcon.ImageColor3 = ComponentConfig.Colors.TextMuted
+    SearchIcon.ZIndex = 9
+    SearchIcon.Parent = SearchBoxWrap
+
+    local SearchBox = Instance.new("TextBox")
+    SearchBox.Size = UDim2.new(1, -34, 1, 0)
+    SearchBox.Position = UDim2.fromOffset(28, 0)
+    SearchBox.BackgroundTransparency = 1
+    SearchBox.Font = ComponentConfig.Fonts.Normal
+    SearchBox.TextSize = 12
+    SearchBox.TextColor3 = ComponentConfig.Colors.TextPrimary
+    SearchBox.PlaceholderColor3 = ComponentConfig.Colors.TextMuted
+    SearchBox.PlaceholderText = "Tìm kiếm..."
+    SearchBox.Text = ""
+    SearchBox.ClearTextOnFocus = false
+    SearchBox.ZIndex = 9
+    SearchBox.Parent = SearchBoxWrap
+
+    local ItemsScroll = Instance.new("ScrollingFrame")
+    ItemsScroll.Position = UDim2.fromOffset(6, 42)
+    ItemsScroll.Size = UDim2.new(1, -12, 0, 100)
+    ItemsScroll.BackgroundTransparency = 1
+    ItemsScroll.BorderSizePixel = 0
+    ItemsScroll.ScrollBarThickness = 2
+    ItemsScroll.ScrollBarImageColor3 = ComponentConfig.Colors.Accent
+    ItemsScroll.CanvasSize = UDim2.fromOffset(0, 0)
+    ItemsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    ItemsScroll.ZIndex = 8
+    ItemsScroll.Parent = Drawer
+
+    local ListLayout = Instance.new("UIListLayout")
+    ListLayout.Padding = UDim.new(0, 4)
+    ListLayout.Parent = ItemsScroll
+
+    local currentDrawerH = 148
+
+    local function UpdateDisplay()
+        if isMulti then
+            local list = {}
+            for _, opt in ipairs(options) do
+                if selectedMulti[opt] then table.insert(list, tostring(opt)) end
+            end
+            SelLbl.Text = #list > 0 and (tostring(#list) .. " mục • " .. table.concat(list, ", ")) or "Chưa chọn"
+            SelLbl.TextColor3 = #list > 0 and ComponentConfig.Colors.TextPrimary or ComponentConfig.Colors.TextMuted
+        else
+            SelLbl.Text = tostring(selectedSingle)
+            SelLbl.TextColor3 = ComponentConfig.Colors.TextPrimary
+        end
+    end
+
+    local function RebuildOptions(newOpts)
+        options = newOpts or options
+        for _, child in ipairs(ItemsScroll:GetChildren()) do
+            if child:IsA("TextButton") then child:Destroy() end
+        end
+
+        local q = string.lower(filterText)
+        local visibleCount = 0
+
+        for _, opt in ipairs(options) do
+            if q == "" or string.find(string.lower(tostring(opt)), q, 1, true) then
+                visibleCount += 1
+                local isSel = isMulti and selectedMulti[opt] or (selectedSingle == opt)
+
+                local OptBtn = Instance.new("TextButton")
+                OptBtn.Size = UDim2.new(1, -2, 0, 32)
+                OptBtn.BackgroundColor3 = isSel and ComponentConfig.Colors.CardActive or ComponentConfig.Colors.CardBg
+                OptBtn.BackgroundTransparency = isSel and 0.1 or 0.45
+                OptBtn.BorderSizePixel = 0
+                OptBtn.Text = ""
+                OptBtn.AutoButtonColor = false
+                OptBtn.ZIndex = 9
+                OptBtn.Parent = ItemsScroll
+                Round(OptBtn, 8)
+
+                local LeftBar = Instance.new("Frame")
+                LeftBar.Size = UDim2.fromOffset(3, isSel and 16 or 0)
+                LeftBar.Position = UDim2.new(0, 4, 0.5, isSel and -8 or 0)
+                LeftBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+                LeftBar.BorderSizePixel = 0
+                LeftBar.Visible = isSel
+                LeftBar.ZIndex = 10
+                LeftBar.Parent = OptBtn
+                Round(LeftBar, 2)
+                AccentGradient(LeftBar, 90)
+
+                local OptTxt = Instance.new("TextLabel")
+                OptTxt.Size = UDim2.new(1, -46, 1, 0)
+                OptTxt.Position = UDim2.fromOffset(isSel and 14 or 10, 0)
+                OptTxt.BackgroundTransparency = 1
+                OptTxt.Font = isSel and ComponentConfig.Fonts.Bold or ComponentConfig.Fonts.Normal
+                OptTxt.TextSize = 12
+                OptTxt.TextColor3 = isSel and ComponentConfig.Colors.TextPrimary or ComponentConfig.Colors.TextSecondary
+                OptTxt.TextXAlignment = Enum.TextXAlignment.Left
+                OptTxt.TextTruncate = Enum.TextTruncate.AtEnd
+                OptTxt.Text = tostring(opt)
+                OptTxt.ZIndex = 10
+                OptTxt.Parent = OptBtn
+
+                local CheckBox = Instance.new("Frame")
+                CheckBox.Size = UDim2.fromOffset(18, 18)
+                CheckBox.Position = UDim2.new(1, -26, 0.5, -9)
+                CheckBox.BackgroundColor3 = isSel and Color3.fromRGB(255, 255, 255) or ComponentConfig.Colors.InputBg
+                CheckBox.BorderSizePixel = 0
+                CheckBox.ZIndex = 10
+                CheckBox.Parent = OptBtn
+                Round(CheckBox, 5)
+                if isSel then
+                    AccentGradient(CheckBox, 45)
+                    local CheckImg = Instance.new("ImageLabel")
+                    CheckImg.Size = UDim2.fromOffset(11, 11)
+                    CheckImg.Position = UDim2.new(0.5, -5, 0.5, -5)
+                    CheckImg.BackgroundTransparency = 1
+                    CheckImg.Image = Icons.Check
+                    CheckImg.ImageColor3 = Color3.fromRGB(12, 15, 22)
+                    CheckImg.ZIndex = 11
+                    CheckImg.Parent = CheckBox
+                else
+                    GlassStroke(CheckBox, 1, 0.72)
+                end
+
+                bind(OptBtn.MouseEnter:Connect(function()
+                    if not isSel then
+                        Tween(OptBtn, { BackgroundColor3 = ComponentConfig.Colors.CardHover, BackgroundTransparency = 0.15 }, 0.12)
+                    end
+                end))
+                bind(OptBtn.MouseLeave:Connect(function()
+                    if not isSel then
+                        Tween(OptBtn, { BackgroundColor3 = ComponentConfig.Colors.CardBg, BackgroundTransparency = 0.45 }, 0.12)
+                    end
+                end))
+                bind(OptBtn.MouseButton1Click:Connect(function()
+                    if isMulti then
+                        selectedMulti[opt] = not selectedMulti[opt]
+                        RebuildOptions()
+                        UpdateDisplay()
+                        local out = {}
+                        for _, o in ipairs(options) do
+                            if selectedMulti[o] then table.insert(out, o) end
+                        end
+                        SafeCall(callback, out)
+                    else
+                        selectedSingle = opt
+                        open = false
+                        RebuildOptions()
+                        UpdateDisplay()
+                        Tween(Arrow, { Rotation = 0 }, 0.2)
+                        Tween(pillStroke, { Color = ComponentConfig.Colors.StrokeTop, Transparency = 0.74 }, 0.2)
+                        Tween(Holder, { Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.RowHeight) }, 0.22)
+                        SafeCall(callback, selectedSingle)
+                    end
+                end))
+            end
+        end
+
+        local listH = math.clamp(visibleCount * 36 - 4, 32, 140)
+        ItemsScroll.Size = UDim2.new(1, -12, 0, listH)
+        currentDrawerH = 48 + listH
+        Drawer.Size = UDim2.new(1, 0, 0, currentDrawerH)
+        if open then
+            Tween(Holder, { Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.RowHeight + 6 + currentDrawerH) }, 0.2)
+        end
+    end
+
+    bind(SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+        filterText = SearchBox.Text
+        RebuildOptions()
+    end))
+
+    UpdateDisplay()
+    RebuildOptions()
+
+    bind(Header.MouseEnter:Connect(function()
+        Tween(Header, { BackgroundColor3 = ComponentConfig.Colors.CardHover }, 0.16)
+        Tween(hStroke, { Transparency = 0.48 }, 0.16)
+    end))
+    bind(Header.MouseLeave:Connect(function()
+        Tween(Header, { BackgroundColor3 = ComponentConfig.Colors.CardBg }, 0.16)
+        Tween(hStroke, { Transparency = 0.72 }, 0.16)
+    end))
+    bind(Header.MouseButton1Click:Connect(function()
+        open = not open
+        Tween(Arrow, { Rotation = open and 180 or 0 }, 0.22)
+        Tween(pillStroke, {
+            Color = open and ComponentConfig.Colors.StrokeAccent or ComponentConfig.Colors.StrokeTop,
+            Transparency = open and 0.2 or 0.74
+        }, 0.2)
+        Tween(dStroke, { Transparency = open and 0.45 or 0.65 }, 0.2)
+        local targetH = open and (ComponentConfig.Layout.RowHeight + 6 + currentDrawerH) or ComponentConfig.Layout.RowHeight
+        Tween(Holder, { Size = UDim2.new(1, 0, 0, targetH) }, 0.25)
+    end))
+
+    return {
+        Instance = Holder,
+        Refresh = function(_, newOpts) RebuildOptions(newOpts) UpdateDisplay() end,
+        Get = function()
+            if isMulti then
+                local out = {}
+                for _, o in ipairs(options) do
+                    if selectedMulti[o] then table.insert(out, o) end
+                end
+                return out
+            end
+            return selectedSingle
+        end
+    }
+end
+
+function Components.CreateSegmented(parent, text, options, defaultVal, callback, layoutOrder, trackConn)
+    local bind = trackConn or function(c) return c end
+    options = options or { "A", "B" }
+    local count = math.max(#options, 1)
+    local selectedIndex = 1
+    for i, opt in ipairs(options) do
+        if opt == defaultVal then selectedIndex = i break end
+    end
+
+    local Card = Instance.new("Frame")
+    Card.Name = "SegmentedCard"
+    Card.Size = UDim2.new(1, 0, 0, 68)
+    Card.BackgroundColor3 = ComponentConfig.Colors.CardBg
+    Card.BorderSizePixel = 0
+    Card.LayoutOrder = layoutOrder or 0
+    Card.ZIndex = 6
+    Card.Parent = parent
+    Round(Card)
+    GlassStroke(Card, 1, 0.72)
+
+    local Lbl = Instance.new("TextLabel")
+    Lbl.Size = UDim2.new(1, -28, 0, 20)
+    Lbl.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, 7)
+    Lbl.BackgroundTransparency = 1
+    Lbl.Font = ComponentConfig.Fonts.Medium
+    Lbl.TextSize = 12
+    Lbl.TextColor3 = ComponentConfig.Colors.TextSecondary
+    Lbl.TextXAlignment = Enum.TextXAlignment.Left
+    Lbl.Text = tostring(text or "Chế độ")
+    Lbl.ZIndex = 7
+    Lbl.Parent = Card
+
+    local Track = Instance.new("Frame")
+    Track.Size = UDim2.new(1, -(ComponentConfig.Layout.PaddingX * 2), 0, 30)
+    Track.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, 30)
+    Track.BackgroundColor3 = ComponentConfig.Colors.InputBg
+    Track.BorderSizePixel = 0
+    Track.ZIndex = 7
+    Track.Parent = Card
+    Round(Track, 8)
+    GlassStroke(Track, 1, 0.78)
+
+    local ActivePill = Instance.new("Frame")
+    ActivePill.Size = UDim2.new(1 / count, -4, 1, -4)
+    ActivePill.Position = UDim2.new((selectedIndex - 1) / count, 2, 0, 2)
+    ActivePill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    ActivePill.BorderSizePixel = 0
+    ActivePill.ZIndex = 8
+    ActivePill.Parent = Track
+    Round(ActivePill, 6)
+    AccentGradient(ActivePill, 15)
+
+    local BtnLabels = {}
+    for i, opt in ipairs(options) do
+        local SegBtn = Instance.new("TextButton")
+        SegBtn.Size = UDim2.new(1 / count, 0, 1, 0)
+        SegBtn.Position = UDim2.new((i - 1) / count, 0, 0, 0)
+        SegBtn.BackgroundTransparency = 1
+        SegBtn.Font = ComponentConfig.Fonts.Bold
+        SegBtn.TextSize = 11
+        SegBtn.TextColor3 = (i == selectedIndex) and Color3.fromRGB(12, 15, 22) or ComponentConfig.Colors.TextSecondary
+        SegBtn.Text = tostring(opt)
+        SegBtn.TextTruncate = Enum.TextTruncate.AtEnd
+        SegBtn.ZIndex = 9
+        SegBtn.Parent = Track
+        BtnLabels[i] = SegBtn
+
+        bind(SegBtn.MouseButton1Click:Connect(function()
+            selectedIndex = i
+            Tween(ActivePill, { Position = UDim2.new((i - 1) / count, 2, 0, 2) }, 0.24)
+            for idx, b in ipairs(BtnLabels) do
+                Tween(b, { TextColor3 = (idx == i) and Color3.fromRGB(12, 15, 22) or ComponentConfig.Colors.TextSecondary }, 0.16)
+            end
+            SafeCall(callback, opt)
+        end))
+    end
+
+    return {
+        Instance = Card,
+        Get = function() return options[selectedIndex] end
+    }
+end
+
+function Components.CreateSlider(parent, text, minVal, maxVal, defaultVal, decimals, callback, layoutOrder, trackConn)
+    local bind = trackConn or function(c) return c end
+    minVal = minVal or 0
+    maxVal = maxVal or 100
+    decimals = decimals or 0
+    local val = math.clamp(defaultVal or minVal, minVal, maxVal)
+
+    local Card = Instance.new("Frame")
+    Card.Size = UDim2.new(1, 0, 0, ComponentConfig.Layout.SliderHeight)
+    Card.BackgroundColor3 = ComponentConfig.Colors.CardBg
+    Card.BorderSizePixel = 0
+    Card.LayoutOrder = layoutOrder or 0
+    Card.ZIndex = 6
+    Card.Parent = parent
+    Round(Card)
+    GlassStroke(Card, 1, 0.72)
+
+    local Lbl = Instance.new("TextLabel")
+    Lbl.Size = UDim2.new(1, -90, 0, 24)
+    Lbl.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, 7)
+    Lbl.BackgroundTransparency = 1
+    Lbl.Font = ComponentConfig.Fonts.Medium
+    Lbl.TextSize = 13
+    Lbl.TextColor3 = ComponentConfig.Colors.TextPrimary
+    Lbl.TextXAlignment = Enum.TextXAlignment.Left
+    Lbl.Text = tostring(text or "Slider")
+    Lbl.ZIndex = 7
+    Lbl.Parent = Card
+
+    local ValBadge = Instance.new("Frame")
+    ValBadge.Size = UDim2.fromOffset(58, 20)
+    ValBadge.Position = UDim2.new(1, -72, 0, 9)
+    ValBadge.BackgroundColor3 = ComponentConfig.Colors.InputBg
+    ValBadge.BorderSizePixel = 0
+    ValBadge.ZIndex = 7
+    ValBadge.Parent = Card
+    Round(ValBadge, 6)
+    GlassStroke(ValBadge, 1, 0.75)
+
+    local ValLbl = Instance.new("TextLabel")
+    ValLbl.Size = UDim2.fromScale(1, 1)
+    ValLbl.BackgroundTransparency = 1
+    ValLbl.Font = ComponentConfig.Fonts.Bold
+    ValLbl.TextSize = 11
+    ValLbl.TextColor3 = ComponentConfig.Colors.Accent
+    ValLbl.ZIndex = 8
+    ValLbl.Parent = ValBadge
+
+    local Bar = Instance.new("Frame")
+    Bar.Size = UDim2.new(1, -(ComponentConfig.Layout.PaddingX * 2), 0, 5)
+    Bar.Position = UDim2.fromOffset(ComponentConfig.Layout.PaddingX, 42)
+    Bar.BackgroundColor3 = ComponentConfig.Colors.InputBg
+    Bar.BorderSizePixel = 0
+    Bar.ZIndex = 7
+    Bar.Parent = Card
+    Round(Bar, 3)
+
+    local Fill = Instance.new("Frame")
+    Fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Fill.BorderSizePixel = 0
+    Fill.ZIndex = 8
+    Fill.Parent = Bar
+    Round(Fill, 3)
+    AccentGradient(Fill, 0)
+
+    local Thumb = Instance.new("Frame")
+    Thumb.Size = UDim2.fromOffset(13, 13)
+    Thumb.AnchorPoint = Vector2.new(0.5, 0.5)
+    Thumb.Position = UDim2.new(1, 0, 0.5, 0)
+    Thumb.BackgroundColor3 = ComponentConfig.Colors.Knob
+    Thumb.BorderSizePixel = 0
+    Thumb.ZIndex = 9
+    Thumb.Parent = Fill
+    Round(Thumb, 7)
+
+    local function UpdateVal(newV, fire)
+        local mult = 10 ^ decimals
+        val = math.round(math.clamp(newV, minVal, maxVal) * mult) / mult
+        ValLbl.Text = string.format("%." .. decimals .. "f", val)
+        local ratio = (val - minVal) / math.max(maxVal - minVal, 1e-6)
+        Fill.Size = UDim2.new(ratio, 0, 1, 0)
+        if fire then SafeCall(callback, val) end
+    end
+    UpdateVal(val, false)
+
+    local sliding = false
+    local function SlideFromInput(inp)
+        local rel = math.clamp((inp.Position.X - Bar.AbsolutePosition.X) / math.max(Bar.AbsoluteSize.X, 1), 0, 1)
+        UpdateVal(minVal + (maxVal - minVal) * rel, true)
+    end
+
+    bind(Bar.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            sliding = true
+            Tween(Thumb, { Size = UDim2.fromOffset(16, 16) }, 0.12)
+            SlideFromInput(inp)
+        end
+    end))
+    bind(UserInputService.InputChanged:Connect(function(inp)
+        if sliding and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+            SlideFromInput(inp)
+        end
+    end))
+    bind(UserInputService.InputEnded:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            sliding = false
+            Tween(Thumb, { Size = UDim2.fromOffset(13, 13) }, 0.14)
+        end
+    end))
+
+    return {
+        Instance = Card,
+        SetValue = function(_, v, fire) UpdateVal(v, fire ~= false) end,
+        GetValue = function() return val end
+    }
+end
+
+return {
+    Config = ComponentConfig,
+    Icons = Icons,
+    Components = Components
+}
